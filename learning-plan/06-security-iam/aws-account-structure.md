@@ -65,6 +65,14 @@ Two companion principles for how you *group* those accounts:
 | **IAM Identity Center** | One sign-in for people across all accounts. Users get time-limited roles through **permission sets**, not long-lived IAM users or access keys. |
 | **Consolidated billing** | One bill for the org. Volume discounts, Savings Plans and Reserved Instances can be shared across accounts; credits sit on the management account. |
 
+> **"Management" vs "member" is an Organizations-only distinction — and a role, not
+> a separate account type.** Every AWS account starts identical: a root user and a
+> billing entity. The distinction appears *only* when you **create an organization**
+> — the account that creates it **becomes** the management account, and accounts you
+> then create or invite become member accounts. There's exactly **one** management
+> account per organization. A standalone account (no org) is just "an AWS account,"
+> with no management/member label at all.
+
 ### Other Organizations policy types (beyond SCP/RCP)
 
 SCPs and RCPs get the attention, but Organizations has more policy types worth knowing:
