@@ -20,6 +20,7 @@ tags:
 > Related: [[learning-plan/06-security-iam/shared-responsibility-model|Shared Responsibility Model]]
 > · [[learning-plan/06-security-iam/federation|IAM Federation]] (Identity Center is federation/SSO)
 > · [[learning-plan/06-security-iam/iam-users-groups-roles-policies|IAM Users, Groups, Roles & Policies]] (cross-account roles)
+> · [[learning-plan/10-architecting/saas-tenancy-models|SaaS Tenancy Models]] (single- vs multi-tenant; account-per-tenant)
 
 Learning notes written after shadowing an architecture review. Contains no
 customer details, so it can be reused.
