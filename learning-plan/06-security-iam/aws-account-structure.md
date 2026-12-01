@@ -146,6 +146,14 @@ restrictive bucket policy, so even an account admin can't delete or alter histor
 
 - Each account needs a **unique root email** — you can't reuse one. Use a
   **distribution list or plus-addressing** (`aws+prod@…`, `aws+logarchive@…`).
+- **A payment method is required only on the standalone / management account, not
+  per member account.** Member accounts created through Organizations or Account
+  Factory have **no separate credit card** — charges consolidate to the management
+  account's payment method (consolidated billing). The direct aws.amazon.com
+  sign-up flow asks for a card because that path creates a *standalone* account;
+  programmatic member-account creation only needs the unique email + account name.
+  (You *can* optionally attach a payment method to a member account if you want it
+  to pay its own bill.)
 - **Enable MFA on the root user at creation.**
 - **Create accounts with automation** — Account Factory, CDK, Terraform or
   CloudFormation — never by hand (repeatable baseline, no drift).
