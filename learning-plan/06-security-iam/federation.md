@@ -47,6 +47,13 @@ assuming the role, an **outside** identity does.
 
 No long-lived access keys, no per-person IAM user to create or clean up.
 
+> **Intuition (explain-it-simply).** It's an amusement-park wristband. You show your
+> ticket once at the front gate (the IdP checks who you are); they snap on a wristband
+> (temporary credentials); every ride (AWS service) just trusts the wristband instead
+> of re-checking you, because the rides trust the gate; and the wristband stops working
+> at the end of the day (creds expire), so a lost one is useless. You never needed a
+> separate key for each ride.
+
 ```
 [External IdP]  authenticates user → signed token
       │
@@ -95,6 +102,31 @@ AWS account/user/service.
 That single distinction is what separates a federated identity from a plain IAM
 user: the role trusts an outside authenticator instead of holding its own
 permanent credentials.
+
+### Worked example: the trust policy
+
+For **OIDC** (GitHub Actions assuming a role for keyless CI/CD):
+
+```json
+{
+  "Effect": "Allow",
+  "Principal": { "Federated": "arn:aws:iam::<acct>:oidc-provider/token.actions.githubusercontent.com" },
+  "Action": "sts:AssumeRoleWithWebIdentity",
+  "Condition": {
+    "StringEquals": { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" },
+    "StringLike":   { "token.actions.githubusercontent.com:sub": "repo:Ming0217/*:ref:refs/heads/main" }
+  }
+}
+```
+
+- **`Principal.Federated`** = the IdP registered in IAM (an OIDC provider; for SAML it's
+  a `saml-provider/<name>` ARN with action `sts:AssumeRoleWithSAML`).
+- **`Condition`** pins *which* identity from that IdP may assume the role by matching
+  token claims — `aud` (audience) and `sub` (subject). Here: only the `main` branch of
+  repos in the `Ming0217` org, not "anyone with a GitHub token."
+
+The permissions policy is separate and unchanged; this trust policy is purely the
+**who-may-assume** gate — the mechanism STS checks after validating the token.
 
 ## Why it matters (the SA angle)
 
