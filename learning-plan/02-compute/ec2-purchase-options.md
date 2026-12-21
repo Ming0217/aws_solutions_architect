@@ -1,0 +1,89 @@
+---
+title: EC2 Purchase Options (On-Demand, Spot, … — cost optimization)
+type: note
+domain: compute
+date: 2026-12-08
+source: "Cantrill networking/compute course slides (EC2 Purchase Options) + own notes"
+tags:
+  - aws
+  - ec2
+  - compute
+  - purchase-options
+  - spot
+  - on-demand
+  - cost-optimization
+---
+
+# EC2 Purchase Options
+
+> Part of [[learning-plan/02-compute/02-compute|Compute]].
+> Related: [[learning-plan/02-compute/scaling-strategies|Scaling strategies]]
+> · [[learning-plan/10-architecting/service-selection-framework|Service-selection framework]]
+> · [[learning-plan/09-containers/containers-ecs-eks-fargate|Containers (ECS/EKS/Fargate)]]
+
+Purchase options are **the main EC2 cost-optimization lever**. Same hardware, same
+performance — you're choosing a **cost ↔ commitment ↔ reliability** trade. This note
+grows as the course covers each option.
+
+## Comparison (building up)
+
+| Option | Discount vs on-demand | Commitment | Interruptible? | Best for |
+|---|---|---|---|---|
+| **On-Demand** | 0% (full price) | None | **No** | Short-term / unknown / spiky / can't-interrupt |
+| **Spot** | up to **~90%** | None | **Yes** (2-min warning) | Non-critical, re-runnable, stateless, bursty |
+| *Reserved Instances* | *(covered later)* | | | |
+| *Savings Plans* | *(covered later)* | | | |
+| *Dedicated Hosts / Instances* | *(covered later)* | | | |
+
+## On-Demand
+
+**Pay-as-you-go, full price, zero commitment — the default.**
+
+- **No upfront cost, no commitment, no discount**; **predictable** published rate.
+- **No interruption** once running; but **no capacity reservation** either — a launch can
+  rarely fail if an AZ is out of that instance type (that's what **On-Demand Capacity
+  Reservations** are for — separate from any discount).
+- **Shared hardware, isolated instances** — different customers/sizes share a host, each
+  with a defined allocation.
+- **Billing:** per-second while running (60s min; Linux — some OSes per-hour). **Gotcha:**
+  associated resources (**EBS, Elastic IPs**) keep billing even when the instance is
+  **stopped** — stopping saves compute, not storage. Terminate to stop all charges.
+- **Use for:** short-term, unknown/unpredictable, spiky/intermittent, or can't-be-interrupted
+  work that doesn't run steadily enough to justify a commitment.
+
+## Spot
+
+**AWS renting out spare capacity at a steep discount — on the condition it can take it back.**
+
+- **Up to ~90% off** on-demand. The **spot price floats** with available spare capacity.
+- **The catch — interruption:** AWS can reclaim the instance when it needs the capacity
+  back (or if the spot price exceeds your max). You get a **2-minute warning** to save/drain.
+- **Use for:** non-time-critical, **re-runnable**, **bursty**, cost-sensitive, **stateless**,
+  fault-tolerant work — batch, CI/CD, EMR/big-data, rendering, checkpointed ML training,
+  stateless ASG workers.
+- **Never use for:** anything that **can't tolerate interruption** — databases, stateful
+  single instances, guaranteed-uptime apps.
+- **Make it robust:** pair with an **ASG / mixed-instances policy** (small on-demand
+  baseline + Spot for scale-out), and **diversify across instance types + AZs**
+  (capacity-optimized) so one type being reclaimed doesn't sink the fleet. Works great with
+  **ECS/EKS/Batch/EMR** and **Fargate Spot**.
+- Rule of thumb: *losing the instance mid-run = annoyance → Spot; = disaster → not Spot.*
+
+## Cost-optimization framing (how to advise a startup)
+
+On-Demand is **step 1, not the destination**:
+
+1. **Start on-demand** to learn the real usage pattern without locking in.
+2. Move the **steady 24/7 baseline** to **Savings Plans / Reserved Instances** (commitment discount).
+3. Put **interruptible, fault-tolerant** work on **Spot** (up to ~90% off).
+4. Keep only the **unpredictable / can't-commit / can't-interrupt** parts on on-demand.
+
+> Classic startup overspend: a steady always-on fleet left on **on-demand** for a year.
+> On-demand's value is *flexibility while figuring it out*, not a long-term home for predictable load.
+
+## Exam-/advisory-relevant notes
+
+- **On-Demand** = default, no commitment, no discount, no interruption; billed per-second while running (storage still bills when stopped).
+- **Spot** = up to ~90% off spare capacity, **can be interrupted (2-min notice)**; only for interruption-tolerant / stateless / re-runnable work.
+- **Capacity reservation ≠ discount** — On-Demand Capacity Reservations guarantee *launch ability*, not price.
+- Match the **workload shape** to the option: steady → commitment; interruptible → Spot; unknown/short/critical → on-demand.
