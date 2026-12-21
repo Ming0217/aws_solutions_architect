@@ -33,7 +33,8 @@ grows as the course covers each option.
 | **Spot** | up to **~90%** | None | **Yes** (2-min warning) | Non-critical, re-runnable, stateless, bursty |
 | **Reserved Instances** | up to **~72%** (3yr) | **1 or 3 yr** | No | Steady, predictable, always-on baseline |
 | **Savings Plans** | ~66% (Compute) / ~72% (EC2 Instance) | **1 or 3 yr** ($/hr) | No | Steady baseline across EC2 + Fargate + Lambda; flexible |
-| *Dedicated Hosts / Instances* | *(covered later)* | | | |
+| **Dedicated Host** | n/a (pay per *host*) | Optional (On-Demand or reserved host) | No | BYOL per-socket/core licensing; placement control |
+| **Dedicated Instances** | n/a (per-instance + fee) | None | No | Single-tenant hardware for compliance, minimal overhead |
 
 ## On-Demand
 
@@ -207,6 +208,52 @@ savings — you don't choose where it lands.
 - **Startup default:** a **1-year Compute Savings Plan** sized to the baseline — survives a
   pivot or instance-family change, covers Fargate/Lambda, and far safer than a 3-year
   instance-specific RI lock-in.
+
+## Tenancy: Dedicated Hosts & Dedicated Instances
+
+These are a **different axis** from the options above. On-Demand/Spot/Reserved/Savings
+Plans are all about **price**; tenancy is about **who else's instances share your physical
+server**. Three levels:
+
+| | Hardware shared with others? | You manage the host? | See physical sockets/cores? | Billing |
+|---|---|---|---|---|
+| **Default / Shared** | **Yes** (other AWS customers) | No | No | per instance (cheapest) |
+| **Dedicated Host** | No | **Yes** (you pack it) | **Yes** | pay for the **host** |
+| **Dedicated Instances** | No | No | No | per instance **+ dedicated fee** |
+
+### Dedicated Hosts
+
+**You rent a whole physical server; you can see and control its hardware.**
+
+- **The reason it exists — per-socket/per-core licensing.** Some enterprise software
+  (Oracle DB, SQL Server, Windows Server, SAP) is licensed **per physical socket or core**,
+  often **Bring Your Own License (BYOL)**. That model needs a **known, fixed, visible**
+  core count to license against and prove to an auditor.
+- Normal EC2 hides the physical host and moves instances around, so a per-socket/core
+  license has nothing stable to attach to. A **Dedicated Host exposes the physical spec**
+  (e.g. an **R5 host = 2 sockets, 48 cores**) — you license **once against those cores**,
+  then run **as many instances as physically fit** with **no extra per-instance licensing**.
+- **Billing:** you **pay for the host**, not per instance. *You* manage capacity (pack
+  instances onto the cores you're paying for). Can be bought On-Demand or as a reservation.
+- **Host affinity:** pins an instance to a **specific physical host**, so after a stop/start
+  it returns to the **same box** — keeping it on the hardware your license is tied to.
+
+### Dedicated Instances
+
+**Single-tenant hardware without the overhead of running a host.**
+
+- Your instances run on hardware **no other customer shares** — but you **don't own/rent
+  the whole host** and **don't manage it**.
+- **Billing:** **per-instance charge + a dedicated-hardware fee.**
+- You **don't** get physical socket/core visibility or placement control — so it's **not**
+  for BYOL licensing. It's for **"no other customer on my hardware"** compliance/regulatory
+  needs with minimal operational overhead.
+
+### Choosing
+
+- Per-socket/core **license visibility** or pin-to-hardware → **Dedicated Host**.
+- Just need **single-tenant isolation** for a compliance rule, low overhead → **Dedicated Instances**.
+- Neither applies → **Default/Shared** (cheaper, simpler) — what almost every startup should use.
 
 ## Cost-optimization framing (how to advise a startup)
 
