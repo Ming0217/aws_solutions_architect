@@ -66,6 +66,38 @@ This two-connection model is also why **security groups chain cleanly**: the ins
 allows traffic **from the ELB's SG**, not from the whole internet.
 See [[learning-plan/04-networking/security-groups-vs-private-network|security groups]].
 
+## Decoupling tiers: independent scaling (N-tier pattern)
+
+**Put a load balancer *between* every tier, not just in front of the app.** That's what
+turns a brittle, hardcoded chain into **loosely-coupled layers** that scale on their own.
+
+Classic three-tier flow, each tier its own **Auto Scaling Group** behind its own LB:
+
+1. **User → internet-facing ELB → WEB** tier (web ASG, public subnets)
+2. **WEB → internal ELB → APP** tier (app ASG, private subnets)
+3. **APP → DB** tier (private subnets)
+
+**Why it works — the LB is a decoupling layer.** Each tier talks to the next tier **only
+through its LB's DNS name**, never to its instance IPs. So the web tier has **no idea** how
+many app instances exist or where — it just hits the app LB's DNS name. You can **add,
+remove, replace, or scale** one tier **without touching the others**.
+
+**Independent scaling (the payoff):** tiers have different load profiles — web may scale on
+**request count**, app on **CPU/queue depth** — at different sizes and counts. Because each
+is its own ASG behind its own LB, each scales on its **own metric, at its own rate**, with
+no coordination. A rigid chain (web → fixed app IPs) loses all of that.
+
+**Bonus you get for free:**
+- **Resilience** — if an app instance fails, the app LB's **health checks route around it**;
+  the web tier never notices.
+- **Independent deployment** — roll a new app version (replace instances) without the web
+  tier being aware.
+- **Blast-radius containment** — each tier is insulated from churn in the others.
+
+**Detail:** the **DB tier is usually *not* behind an ELB** — databases are reached via their
+own endpoint (e.g. an RDS endpoint with primary/replica), not a general-purpose LB.
+See [[learning-plan/02-compute/scaling-strategies|Scaling strategies]].
+
 ## Exam-/advisory-relevant notes
 
 - ELB = **fleet of nodes** across **2+ AZs**, auto-scaling; reached via a **DNS A-record**,
