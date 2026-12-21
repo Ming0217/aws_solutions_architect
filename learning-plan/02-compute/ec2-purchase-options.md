@@ -125,6 +125,37 @@ guaranteed capacity *only in that window*.
   or just On-Demand/Spot for non-critical batch. Worth *knowing* for the exam; **don't
   recommend it to a customer today**.
 
+### Capacity reservations (discount vs guarantee)
+
+The single most important idea: **a billing discount and a guaranteed capacity slot
+are two separate things.** "Reservation" gets used for both, so people assume a discount
+also guarantees they can launch — it usually doesn't. Two independent axes:
+
+|  | **No capacity guarantee** | **Capacity guaranteed** |
+|---|---|---|
+| **No discount** | plain **On-Demand** | **On-Demand Capacity Reservation** |
+| **Discount** | **Regional RI** / Savings Plan | **Zonal RI** |
+
+- **Regional RI** — billing discount for matching instances in **any AZ in the region**.
+  Flexible, **but reserves no capacity**. You get the lower price, not a guaranteed slot.
+- **Zonal RI** — locked to **one specific AZ**; gives **both** the discount **and** a
+  reserved capacity slot in that AZ. Trades flexibility for a guaranteed seat.
+- **On-Demand Capacity Reservation (ODCR)** — books a **guaranteed slot in a specific AZ**
+  at **full on-demand price (no discount)**. **No term commitment** (unlike RIs), but you
+  **pay for the slot whether or not you use it**. Can be combined with a Savings Plan so
+  the held capacity also gets a discount.
+
+**Why "no capacity guarantee" is risky (the slide's main warning):** if an AZ fails,
+everyone evacuates into the surviving AZ and tries to launch at once — AWS can **run out**
+of that instance type there. A Regional RI gives you a discount but **won't get you a
+slot** in that scramble. For anything that *must* be launchable in a specific AZ (stateful
+primary, DR capacity), use a **Zonal RI** or an **ODCR**, not a regional discount.
+
+**Advisory shortcut:**
+- Cheaper steady compute, don't care which AZ → **Regional RI / Savings Plan**.
+- Guaranteed slot in a specific AZ, willing to commit 1–3 yr + want the discount → **Zonal RI**.
+- Guaranteed slot, no term lock, fine paying full price → **ODCR** (+ Savings Plan for the discount).
+
 ## Cost-optimization framing (how to advise a startup)
 
 On-Demand is **step 1, not the destination**:
@@ -141,5 +172,8 @@ On-Demand is **step 1, not the destination**:
 
 - **On-Demand** = default, no commitment, no discount, no interruption; billed per-second while running (storage still bills when stopped).
 - **Spot** = up to ~90% off spare capacity, **can be interrupted (2-min notice)**; only for interruption-tolerant / stateless / re-runnable work.
-- **Capacity reservation ≠ discount** — On-Demand Capacity Reservations guarantee *launch ability*, not price.
+- **Capacity reservation ≠ discount** — two separate axes (see *Capacity reservations* above).
+  Regional RI / Savings Plan = **discount, no guaranteed slot**; Zonal RI = **discount + slot
+  in one AZ**; On-Demand Capacity Reservation = **slot at full price, no term**. A regional
+  discount **won't get you a launch slot** when an AZ fails and everyone piles into the survivor.
 - Match the **workload shape** to the option: steady → commitment; interruptible → Spot; unknown/short/critical → on-demand.
