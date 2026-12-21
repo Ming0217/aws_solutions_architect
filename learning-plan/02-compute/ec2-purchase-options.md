@@ -94,6 +94,37 @@ grows as the course covers each option.
   All-Upfront** lock-in, and don't over-commit while on Activate credits. **Savings Plans**
   (next) are the modern, more-flexible alternative to RIs.
 
+### Reserved Instance variants
+
+The RI family has three flavors. The first two differ on **how flexible** the
+reservation is; the third differs on **when** the instance runs.
+
+- **Standard RI** — biggest discount, **least flexible**. Locked to an instance
+  family/attributes for the term; you can change AZ/size within the family but **not the
+  family** itself.
+- **Convertible RI** — slightly smaller discount, **more flexible**: you can **exchange**
+  it for a different family/OS/tenancy mid-term (e.g. pivot from compute- to
+  memory-optimized). The trade for the flexibility is a lower discount.
+- **Scheduled RI** — a reservation for a **recurring time window**, not 24/7.
+
+**Scheduled Reserved Instances** — for a workload that runs on a **known, repeating
+schedule but not around the clock**. You reserve a recurring window and get discount +
+guaranteed capacity *only in that window*.
+
+- Fills the gap between a standard RI (wasteful if you only run a few hours) and
+  On-Demand (risk of no capacity the moment a *critical* recurring job needs it).
+- **Patterns / examples:** daily batch for 5 h starting 23:00 · weekly analysis every
+  Friday for 24 h · ~100 h of EC2 per month.
+- **Constraints:** doesn't support all instance types or regions · **1,200 hours/year
+  minimum** · **1-year term minimum**.
+- **Note the math:** 1,200 h/yr ÷ 12 = **100 h/month** — that's the floor. Below ~100
+  h/month it isn't worth it; use On-Demand or Spot.
+- ⚠️ **Legacy / not in the field** (not on the slide — real-world callout): AWS **no
+  longer offers Scheduled RIs for new purchases**. Today the same need = **On-Demand
+  Capacity Reservations** (guaranteed-capacity window) **+ a Savings Plan** (discount),
+  or just On-Demand/Spot for non-critical batch. Worth *knowing* for the exam; **don't
+  recommend it to a customer today**.
+
 ## Cost-optimization framing (how to advise a startup)
 
 On-Demand is **step 1, not the destination**:
