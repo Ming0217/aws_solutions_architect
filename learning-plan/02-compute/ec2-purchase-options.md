@@ -31,7 +31,7 @@ grows as the course covers each option.
 |---|---|---|---|---|
 | **On-Demand** | 0% (full price) | None | **No** | Short-term / unknown / spiky / can't-interrupt |
 | **Spot** | up to **~90%** | None | **Yes** (2-min warning) | Non-critical, re-runnable, stateless, bursty |
-| *Reserved Instances* | *(covered later)* | | | |
+| **Reserved Instances** | up to **~72%** (3yr) | **1 or 3 yr** | No | Steady, predictable, always-on baseline |
 | *Savings Plans* | *(covered later)* | | | |
 | *Dedicated Hosts / Instances* | *(covered later)* | | | |
 
@@ -68,6 +68,31 @@ grows as the course covers each option.
   (capacity-optimized) so one type being reclaimed doesn't sink the fleet. Works great with
   **ECS/EKS/Batch/EMR** and **Fargate Spot**.
 - Rule of thumb: *losing the instance mid-run = annoyance → Spot; = disaster → not Spot.*
+
+## Reserved Instances (RIs)
+
+**Commit to a 1- or 3-year term for a big discount — you pay for the whole term either way.**
+
+- **Term:** 1-year or 3-year; **longer = bigger discount** (3yr up to ~72% off). You pay
+  for the **entire term regardless of usage** — an **unused reservation is still billed**.
+- **It's a billing discount applied to a *matching* running instance** — matched on
+  instance type/family, region (or AZ), platform, tenancy. No match → the reservation
+  just sits there, still charged.
+- **Size flexibility (partial coverage):** within a family, reservations normalize by
+  size, so one reservation can **partially cover a larger instance** or several smaller
+  ones (regional, Linux, default tenancy).
+- **Payment options (more upfront → more discount):**
+  - **No Upfront** — nothing down, reduced per-second fee (smallest discount)
+  - **Partial Upfront** — some upfront + reduced per-second fee (common sweet spot)
+  - **All Upfront** — pay it all up front → **no per-second fee** (biggest discount)
+- **Scope:** *Regional* RI = flexible across AZs + size-flexible, no capacity guarantee;
+  *Zonal* RI = locked to one AZ but also **reserves capacity** there.
+- **Use for:** the steady, predictable, always-on **baseline** you know you'll run for
+  1–3 years. Not for unpredictable (→ on-demand) or interruptible (→ Spot).
+- **Startup caution:** the commitment is real (you pay even if you pivot/shrink). Prefer
+  **1-year No/Partial-Upfront** or **Savings Plans** (more flexible) over a **3-year
+  All-Upfront** lock-in, and don't over-commit while on Activate credits. **Savings Plans**
+  (next) are the modern, more-flexible alternative to RIs.
 
 ## Cost-optimization framing (how to advise a startup)
 
