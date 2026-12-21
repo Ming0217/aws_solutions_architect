@@ -17,6 +17,7 @@ tags:
 
 > Part of [[learning-plan/10-architecting/10-architecting|Architecting & Best Practices]].
 > Related: [[learning-plan/03-storage/network-filesystem|Network Filesystem]]
+> · [[learning-plan/10-architecting/session-state-and-stateless-servers|Session state & stateless servers (transient state)]]
 
 ## The question
 
