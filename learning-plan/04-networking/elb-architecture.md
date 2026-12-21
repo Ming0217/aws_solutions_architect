@@ -98,6 +98,51 @@ no coordination. A rigid chain (web → fixed app IPs) loses all of that.
 own endpoint (e.g. an RDS endpoint with primary/replica), not a general-purpose LB.
 See [[learning-plan/02-compute/scaling-strategies|Scaling strategies]].
 
+## Cross-zone load balancing
+
+Fixes a **traffic-imbalance** that comes from **two separate distribution steps**:
+
+1. **DNS → nodes:** the LB DNS name resolves to **one node per AZ**; DNS hands them out in
+   rotation, so **each node gets `100% ÷ number of nodes`** (2 nodes → **50% each**). This
+   split is **per node, not weighted by how many instances sit behind each node.**
+2. **Node → targets:** this is what cross-zone controls.
+
+| | A node sends to… | Example — AZA: 4 instances, AZB: 1 instance |
+|---|---|---|
+| **Cross-zone OFF** (zonal) | targets **in its own AZ only** | AZB node's 50% → its **1 instance** (50%!); AZA's 50% split 4 ways (**12.5% each**) → uneven |
+| **Cross-zone ON** | targets in **every AZ** | all 5 instances share equally → **20% each** |
+
+**Problem it solves:** when AZs have **uneven instance counts**, zonal-only balancing
+overloads the AZ with fewer instances. Cross-zone lets **every node reach every target**,
+so load spreads evenly across *all* instances regardless of which node/AZ received the
+request.
+
+**Defaults by type (exam-relevant):**
+
+| Type | Cross-zone default | Notes |
+|---|---|---|
+| **ALB** (L7) | **Always ON**, can't disable at LB level | **no** inter-AZ data charge for it |
+| **NLB** (L4) | **OFF** by default | enabling **incurs inter-AZ data-transfer charges** |
+| **CLB** (legacy) | OFF by default | can enable |
+| **GWLB** | OFF by default | can enable |
+
+- **Nuance:** cross-zone can now also be set **per target group**, overriding the LB-level
+  default. The classic model — **ALB on/free, NLB off/charged** — is still the right default.
+- **Why leave it off (NLB):** staying within an AZ **avoids inter-AZ charges** and keeps
+  latency lowest — fine **if** instances are evenly balanced per AZ (an ASG with equal
+  desired capacity per AZ gives you that).
+
+## Summary (one-line recap)
+
+- ELB = a **DNS A-record** pointing at **1+ nodes per AZ**; nodes live in one subnet per AZ
+  and **scale** with load. Always reach it by **DNS name, never a node IP**.
+- **Internet-facing** = nodes have **public IPv4** IPs; **internal** = **private only**.
+- **EC2 targets don't need to be public** to work with an LB (two-connection model).
+- **Listener config controls *what* the LB does** (accept port/protocol → target port/protocol).
+- Subnets need **8+ free IPs** and a **/27 or larger** to allow scaling.
+- **Cross-zone** evens out load across all targets regardless of AZ instance counts
+  (ALB on/free, NLB off/charged).
+
 ## Exam-/advisory-relevant notes
 
 - ELB = **fleet of nodes** across **2+ AZs**, auto-scaling; reached via a **DNS A-record**,
