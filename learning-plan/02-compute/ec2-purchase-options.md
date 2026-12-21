@@ -32,7 +32,7 @@ grows as the course covers each option.
 | **On-Demand** | 0% (full price) | None | **No** | Short-term / unknown / spiky / can't-interrupt |
 | **Spot** | up to **~90%** | None | **Yes** (2-min warning) | Non-critical, re-runnable, stateless, bursty |
 | **Reserved Instances** | up to **~72%** (3yr) | **1 or 3 yr** | No | Steady, predictable, always-on baseline |
-| *Savings Plans* | *(covered later)* | | | |
+| **Savings Plans** | ~66% (Compute) / ~72% (EC2 Instance) | **1 or 3 yr** ($/hr) | No | Steady baseline across EC2 + Fargate + Lambda; flexible |
 | *Dedicated Hosts / Instances* | *(covered later)* | | | |
 
 ## On-Demand
@@ -155,6 +155,58 @@ primary, DR capacity), use a **Zonal RI** or an **ODCR**, not a regional discoun
 - Cheaper steady compute, don't care which AZ → **Regional RI / Savings Plan**.
 - Guaranteed slot in a specific AZ, willing to commit 1–3 yr + want the discount → **Zonal RI**.
 - Guaranteed slot, no term lock, fine paying full price → **ODCR** (+ Savings Plan for the discount).
+
+## Savings Plans
+
+**The modern, more flexible alternative to Reserved Instances: commit to a *spend rate*,
+not to a specific instance.**
+
+- **What you commit to:** an **hourly dollar amount** ($/hour) for a **1- or 3-year**
+  term — e.g. "$20/hour for 3 years." You're reserving a *spend rate*, not a particular
+  family/AZ. Like an RI, it's a real commitment: **you pay the hourly amount whether or
+  not you use it.**
+- **Covers more than EC2:** applies to **EC2, Fargate, and Lambda** — one commitment can
+  discount your VMs, containers, and serverless. (RIs are EC2-only — a big reason SPs have
+  largely superseded them.)
+
+### Two flavors (same flexibility ↔ discount trade as RIs)
+
+| | Commit to | Flexibility | Discount |
+|---|---|---|---|
+| **Compute SP** | general compute $/hour | **Max** — any region/family, across EC2 + Fargate + Lambda; change freely, discount follows | up to ~66% |
+| **EC2 Instance SP** | $/hour in **one family + one region** | size & OS **within that family/region** only | up to ~72% (≈ Standard RI) |
+
+### How the billing mechanic works
+
+Every eligible product has an **on-demand rate** and a lower **savings-plan rate**. The
+commitment is measured in **SP-rate dollars per hour**, applied **fresh each hour**.
+
+Worked example — on-demand $1.20/hr, SP rate $0.80/hr, commit **$8/hr**
+(so $8 ÷ $0.80 = **10 instance-hours** covered at the discount per hour):
+
+| Usage that hour | What happens | You pay | Note |
+|---|---|---|---|
+| **10 instances** (= commit) | 10 × $0.80 = $8 fills the commitment exactly | **$8** | ideal — saved $4 vs $12 on-demand |
+| **15 instances** (> commit) | first 10 at SP rate fill $8; extra 5 at **on-demand** = $6 | **$14** | overflow = full price |
+| **4 instances** (< commit) | $3.20 used but floor is $8 | **$8** | **overpaid $3.20** — don't over-commit |
+
+Three rules:
+1. Usage billed at the **discounted rate**, drawn against the commitment **up to** your $/hr.
+2. **Overflow** above the commitment = **full on-demand**.
+3. **Unused** commitment is **paid anyway** and **doesn't roll over** (each hour resets).
+
+AWS auto-applies a Compute SP to your **highest-rate eligible usage first** to maximize
+savings — you don't choose where it lands.
+
+### Gotchas & advice
+
+- **Discount only — no capacity guarantee** (same as a Regional RI). Need a guaranteed
+  launch slot? Pair with an **On-Demand Capacity Reservation**.
+- **Size the commitment to your steady baseline, not your peak** — let spiky overflow
+  spill to on-demand rather than paying for idle commitment.
+- **Startup default:** a **1-year Compute Savings Plan** sized to the baseline — survives a
+  pivot or instance-family change, covers Fargate/Lambda, and far safer than a 3-year
+  instance-specific RI lock-in.
 
 ## Cost-optimization framing (how to advise a startup)
 
